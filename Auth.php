@@ -312,6 +312,27 @@ class Auth {
      * @var boolean
      */
     var $regenerateSessionId = false;
+    
+    /**
+     * Used Character-Set
+     *
+     * @var string
+     */
+    var $charSet = '';
+    
+    /**
+     * Username and Passwort requires case sensitive
+     *
+     * @var boolean
+     */
+    var $caseSensitive = true;
+    
+    /**
+     * HTML Frontend Output via directly print() or return from start()-function
+     *
+     * @var boolean
+     */
+    var $printHTMLFrontend = true;
 
     // }}}
     // {{{ Auth() [constructor]
@@ -421,6 +442,16 @@ class Auth {
             if (isset($options['regenerateSessionId']) && is_bool($options['regenerateSessionId'])) {
                 $this->regenerateSessionId = $options['regenerateSessionId'];
             }
+            if (isset($options['charset'])) {
+                $this->charSet = $options['charset'];
+            }
+            if (isset($options['case_sensitive'])) {
+                $this->caseSensitive = $options['case_sensitive'];
+            }
+        	if (isset($options['printHTMLFrontend'])) {
+                $this->printHTMLFrontend = $options['printHTMLFrontend'];
+                unset($options['printHTMLFrontend']);
+            }
         }
         return($options);
     }
@@ -502,6 +533,11 @@ class Auth {
                     ? stripslashes($this->post[$this->_postPassword])
                     : $this->post[$this->_postPassword] );
         }
+        
+        if(!$this->caseSensitive){
+            $this->username = mb_strtolower($this->username, $this->charSet);
+        	$this->password = mb_strtolower($this->password, $this->charSet);
+        }
     }
 
     // }}}
@@ -525,7 +561,7 @@ class Auth {
 
         $this->assignData();
         if (!$this->checkAuth() && $this->allowLogin) {
-            $this->login();
+            return $this->login();
         }
     }
 
@@ -583,7 +619,11 @@ class Auth {
             $this->log('Rendering Login Form.', AUTH_LOG_INFO);
             if (is_callable($this->loginFunction)) {
                 $this->log('Calling loginFunction ('.$this->loginFunction.').', AUTH_LOG_DEBUG);
-                call_user_func_array($this->loginFunction, array($this->username, $this->status, &$this));
+                if($this->printHTMLFrontend) {
+                    print call_user_func_array($this->loginFunction, array($this->username, $this->status, &$this));
+                } else {
+                	return call_user_func_array($this->loginFunction, array($this->username, $this->status, &$this));
+                }
             } else {
                 // BC fix Auth used to use drawLogin for this
                 // call is sub classes implement this
@@ -596,7 +636,11 @@ class Auth {
 
                 // New Login form
                 include_once 'Auth/Frontend/Html.php';
-                return Auth_Frontend_Html::render($this, $this->username);
+                if($this->printHTMLFrontend) {
+                    print Auth_Frontend_Html::render($this, $this->username);
+                } else {
+                	return Auth_Frontend_Html::render($this, $this->username);
+                }
             }
         } else {
             return;
@@ -1210,6 +1254,10 @@ class Auth {
     {
         $this->log('Auth::addUser() called.', AUTH_LOG_DEBUG);
         $this->_loadStorage();
+        if(!$this->caseSensitive){
+            $username = mb_strtolower($username, $this->charSet);
+        	$password = mb_strtolower($password, $this->charSet);
+        }
         return $this->storage->addUser($username, $password, $additional);
     }
 
@@ -1228,6 +1276,9 @@ class Auth {
     {
         $this->log('Auth::removeUser() called.', AUTH_LOG_DEBUG);
         $this->_loadStorage();
+        if(!$this->caseSensitive){
+            $username = mb_strtolower($username, $this->charSet);
+        }
         return $this->storage->removeUser($username);
     }
 
@@ -1247,6 +1298,10 @@ class Auth {
     {
         $this->log('Auth::changePassword() called', AUTH_LOG_DEBUG);
         $this->_loadStorage();
+        if(!$this->caseSensitive){
+            $username = mb_strtolower($username, $this->charSet);
+        	$password = mb_strtolower($password, $this->charSet);
+        }
         return $this->storage->changePassword($username, $password);
     }
 
