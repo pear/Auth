@@ -131,6 +131,10 @@ class Auth_Container_DB extends Auth_Container
             return PEAR::raiseError($this->db->getMessage(), $this->db->getCode(),
                                     null, null, $this->db->getUserInfo());
         } else {
+            if($this->options['charset'] != ''){
+                $this->db->Query("SET CHARACTER SET " . $this->options['charset']);
+                $this->db->Query("SET NAMES " . $this->options['charset']);
+            }
             return true;
         }
     }
@@ -214,6 +218,7 @@ class Auth_Container_DB extends Auth_Container
         $this->options['passwordcol'] = 'password';
         $this->options['dsn']         = '';
         $this->options['db_fields']   = '';
+        $this->options['charset']     = '';
         $this->options['cryptType']   = 'md5';
         $this->options['db_options']  = array();
         $this->options['db_where']    = '';
